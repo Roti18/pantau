@@ -1,0 +1,11 @@
+{
+	"name": "pantau-cf",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"test": "node --no-warnings tes.js",
+		"dev": "wrangler d1 migrations apply DB --local && wrangler dev --test-scheduled",
+		"deploy": "wrangler deploy && wrangler d1 migrations apply DB --remote"
+	},
+	"devDependencies": { "wrangler": "^4.177.0" }
+}
