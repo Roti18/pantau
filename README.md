@@ -2,11 +2,29 @@
 
 Dashboard uptime sederhana: UP atau DOWN, jalan di Cloudflare Workers + D1.
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/hari-gelap.png"><img src="docs/hari-terang.png" alt="Dashboard Pantau: semua layanan UP dengan riwayat 90 hari"></picture>
+
 - Cek otomatis tiap 5 sampai 60 menit, diatur per layanan
 - Baru dianggap DOWN setelah semua percobaan ulang gagal
 - Riwayat 90 hari dan per jam, lengkap dengan kode balasan dan waktu respons
 - Tambah, ubah, dan hapus layanan dari halaman
 - Kabar DOWN dan UP lewat Telegram (opsional)
+
+## Tampilan
+
+| Per jam, saat ada yang DOWN | Tambah layanan |
+|---|---|
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/jam-gelap.png"><img src="docs/jam-terang.png" alt="Riwayat per jam dengan satu layanan DOWN"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/tambah-gelap.png"><img src="docs/tambah-terang.png" alt="Form tambah layanan"></picture> |
+
+Di HP, terang dan gelap mengikuti setelan perangkat:
+
+<p align="center">
+<img src="docs/hp-terang.png" alt="Pantau di HP, mode terang" width="300">
+&nbsp;&nbsp;
+<img src="docs/hp-gelap.png" alt="Pantau di HP, mode gelap" width="300">
+</p>
+
+Nama layanan dan angkanya cuma data contoh.
 
 ## Jalankan di laptop
 
@@ -66,5 +84,6 @@ Total percobaan semua layanan (1 + coba ulang) dibatasi 40, karena paket gratis 
 | `migrations/` | Tabel D1 |
 | `telegram.js` | Pemasangan Telegram |
 | `tes.js` | Tes logika |
+| `docs/` | Gambar untuk README |
 
 Font Inter memakai lisensi di `fonts/LICENSE-inter`.
