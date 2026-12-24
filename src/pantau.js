@@ -236,6 +236,7 @@ span.nav{opacity:.35}
 #kal .bulan{display:flex;align-items:center;justify-content:space-between;margin-bottom:.35rem;font-weight:500}
 #kal .nav:hover:enabled{background:var(--track)}
 #kal .nav:disabled{opacity:.3}
+#tip{position:fixed;inset:auto;width:max-content;max-width:min(18rem,calc(100vw - 1rem));margin:0;padding:.3rem .55rem;border:0;border-radius:.375rem;background:var(--fg);color:var(--bg);font-size:.8125rem;font-weight:500;line-height:1.4;overflow-wrap:anywhere;pointer-events:none}
 .grid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:.875rem}
 .grid>*{display:grid;place-items:center;height:2.25rem;border-radius:.375rem;font-weight:400}
 .grid span{color:var(--dim);opacity:.45}
@@ -282,7 +283,7 @@ function bars(days, jam) {
 	return `<div class="bars ${jam ? 'jam' : 'hari'}" role="img" aria-label="${label}">${days.map((d) => {
 		// Merah kalau UP di bawah 95%, kuning kalau gangguannya lebih kecil.
 		const cls = !d.total ? 'none' : d.ok === d.total ? '' : d.ok / d.total < 0.95 ? 'bad' : 'part';
-		return `<i${cls && ` class="${cls}"`}${jam || !d.total ? '' : ` data-jam="${d.key}"`} title="${d.label}: ${d.total ? `${pct(d.ok, d.total)} UP` : 'belum ada data'}"></i>`;
+		return `<i${cls && ` class="${cls}"`}${jam || !d.total ? '' : ` data-jam="${d.key}"`} data-tip="${d.label}: ${d.total ? `${pct(d.ok, d.total)} UP` : 'belum ada data'}"></i>`;
 	}).join('')}</div>${jam ? '<div class="axis dim" aria-hidden="true"><span>00.00</span><span>06.00</span><span>12.00</span><span>18.00</span></div>' : ''}`;
 }
 
@@ -310,6 +311,7 @@ async function refresh() {
 			$(s).replaceWith($(s, doc));
 			if (focus >= 0) $(s).querySelectorAll('a,button')[focus]?.focus({ preventScroll: true });
 		}
+		if (pemilik && !pemilik.isConnected) tip();
 		if (cek.disabled) return;
 		cek.textContent = $('#cek', doc).textContent;
 		document.title = doc.title;
@@ -398,6 +400,27 @@ kal.addEventListener('keydown', (e) => {
 	gambar(kunci(ke));
 });
 addEventListener('scroll', () => kal.matches(':popover-open') && kal.hidePopover());
+const kotak = $('#tip');
+let pemilik = null;
+function tip(asal) {
+	const el = asal?.closest('[data-tip],[aria-description],a[aria-label],button[aria-label]') ?? null;
+	if (el === pemilik) return;
+	pemilik = el;
+	if (!el) return kotak.hidePopover();
+	kotak.textContent = el.dataset.tip ?? el.getAttribute('aria-description') ?? el.getAttribute('aria-label');
+	kotak.showPopover();
+	const r = el.getBoundingClientRect(), w = kotak.offsetWidth, h = kotak.offsetHeight;
+	kotak.style.left = Math.max(8, Math.min(r.left + (r.width - w) / 2, document.documentElement.clientWidth - w - 8)) + 'px';
+	kotak.style.top = (r.top - h - 6 < 8 ? r.bottom + 6 : r.top - h - 6) + 'px';
+}
+// Celah antar bar diabaikan supaya tooltip tidak berkedip saat digeser.
+document.addEventListener('pointerover', (e) => e.pointerType === 'touch' || e.target.matches('.bars') || tip(e.target));
+document.documentElement.addEventListener('pointerleave', () => tip());
+document.addEventListener('focusin', (e) => e.target.matches(':focus-visible') && tip(e.target));
+document.addEventListener('focusout', () => tip());
+document.addEventListener('pointerdown', () => tip());
+document.addEventListener('keydown', (e) => e.key === 'Escape' && tip());
+addEventListener('scroll', () => tip());
 document.addEventListener('submit', async (e) => {
 	e.preventDefault();
 	const btn = e.submitter, form = e.target;
@@ -423,7 +446,7 @@ export function page({ rows, jam, now, first }) {
 	const ping = (r) => {
 		if (!r.code) return '<span class="ping"></span>';
 		const ms = r.ms === null ? '' : `${r.ms.toLocaleString('id-ID')} ms`;
-		return `<span class="ping" title="Balasan terakhir: ${esc(r.code)}${ms && `, dalam ${ms}`}">${ms ? `<span class="code">${esc(r.code)}, </span>${ms}` : esc(r.code)}</span>`;
+		return `<span class="ping" data-tip="Balasan terakhir: ${esc(r.code)}${ms && `, dalam ${ms}`}">${ms ? `<span class="code">${esc(r.code)}, </span>${ms}` : esc(r.code)}</span>`;
 	};
 	const down = rows.filter((r) => r.up === false);
 	const cls = down.length ? 'down' : 'up';
@@ -435,29 +458,31 @@ export function page({ rows, jam, now, first }) {
 		: checked ? `${rows.filter((r) => r.up).length} layanan jalan normal.` : 'Pengecekan pertama sedang jalan.';
 	const range = (n) => rows.length ? `${dayLabel(rows[0].days.at(-n).date)} - ${dayLabel(rows[0].days.at(-1).date)}` : '';
 	const items = rows.toSorted((a, b) => ORDER.indexOf(kind(a)) - ORDER.indexOf(kind(b))).map((r) => `<li class="${kind(r)}">
-<div class="row">${ICON[kind(r)]}<a href="${esc(r.url)}" target="_blank" rel="noreferrer">${esc(r.name)}</a><span class="since dim" title="Dicek tiap ${r.every} menit">${since(r)}</span><button class="more" data-open="#layanan" data-name="${esc(r.name)}" data-url="${esc(r.url)}" ${Object.keys(LIMITS).map((k) => `data-${k}="${r[k]}"`).join(' ')} aria-label="Ubah ${esc(r.name)}">${DOTS}</button>${ping(r)}<span class="pct">${r.total ? pct(r.ok, r.total) : ''}</span><b>${LABEL[kind(r)]}</b></div>
+<div class="row">${ICON[kind(r)]}<a href="${esc(r.url)}" target="_blank" rel="noreferrer">${esc(r.name)}</a><span class="since dim" data-tip="Dicek tiap ${r.every} menit">${since(r)}</span><button class="more" data-open="#layanan" data-name="${esc(r.name)}" data-url="${esc(r.url)}" ${Object.keys(LIMITS).map((k) => `data-${k}="${r[k]}"`).join(' ')} aria-label="Ubah ${esc(r.name)}">${DOTS}</button>${ping(r)}<span class="pct">${r.total ? pct(r.ok, r.total) : ''}</span><b>${LABEL[kind(r)]}</b></div>
 ${bars(r.days, jam)}</li>`).join('');
+	// title="" mematikan tooltip "isi kolom ini" bawaan browser di isian wajib.
 	const num = (k, hint) => {
 		const [label, def, min, max, step] = LIMITS[k];
-		return `<label class="num"><span>${label}<small>${hint}</small></span><input name="${k}" type="number" inputmode="numeric" min="${min}" max="${max}" step="${step}" value="${def}" required></label>`;
+		return `<label class="num"><span>${label}<small>${hint}</small></span><input name="${k}" type="number" inputmode="numeric" min="${min}" max="${max}" step="${step}" value="${def}" title="" required></label>`;
 	};
 	return `<!doctype html><html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <title>${title}</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><circle cx='4' cy='4' r='4' fill='${down.length ? '%23e5533f' : '%231fa37f'}'/></svg>">
 <style>${CSS}</style></head><body>
-<div class="top"><header><div><strong>Pantau</strong><button id="cek" class="dim" title="Cek semua sekarang">${at ? `Dicek ${clock(at)}` : 'Mengecek...'}</button></div>
+<div class="top"><header><div><strong>Pantau</strong><button id="cek" class="dim" aria-description="Cek semua sekarang">${at ? `Dicek ${clock(at)}` : 'Mengecek...'}</button></div>
 <button class="btn solid" data-open="#layanan">Tambah</button></header>
 <section class="banner ${cls}"><div class="head">${ICON[cls]}<h1>${title}</h1></div><p>${detail}</p></section></div>
 <main>${rows.length ? `<section class="list"><div class="head"><h2>Status layanan</h2><span class="range dim">${jam
-		? `${go(-1, PREV, 'Hari sebelumnya')}<button class="pick" popovertarget="kal" title="Pilih tanggal" data-min="${dayKey(first)}" data-max="${dayKey(now)}" data-val="${dayKey(jam)}">${CAL}${dayLabel(jam)}</button>${go(1, NEXT, 'Hari berikutnya')}`
+		? `${go(-1, PREV, 'Hari sebelumnya')}<button class="pick" popovertarget="kal" aria-description="Pilih tanggal" data-min="${dayKey(first)}" data-max="${dayKey(now)}" data-val="${dayKey(jam)}">${CAL}${dayLabel(jam)}</button>${go(1, NEXT, 'Hari berikutnya')}`
 		: `<span class="d">${range(DAYS)}</span><span class="m">${range(30)}</span>`}</span>
 <nav class="seg" aria-label="Rentang"><a href="/?jam"${jam ? ' aria-current="page"' : ''}>Jam</a><a href="/"${jam ? '' : ' aria-current="page"'}>Hari</a></nav></div><ul>${items}</ul></section>` : ''}</main>
 <div id="kal" popover role="dialog" aria-label="Pilih tanggal"><div class="bulan"><button class="nav" data-geser="-1" aria-label="Bulan sebelumnya">${PREV}</button><strong></strong><button class="nav" data-geser="1" aria-label="Bulan berikutnya">${NEXT}</button></div>
 <div class="grid minggu" aria-hidden="true">${['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((h) => `<span>${h}</span>`).join('')}</div><div class="grid tgl"></div></div>
+<div id="tip" popover="manual" role="tooltip"></div>
 <dialog id="layanan" aria-labelledby="t1"><form name="layanan" action="/layanan"><h2 id="t1">Tambah layanan</h2><input type="hidden" name="old">
-<label>Nama<input name="name" maxlength="60" required autocomplete="off"></label>
-<label>Alamat<input name="url" inputmode="url" maxlength="500" placeholder="https://contoh.com" required autocomplete="off" spellcheck="false"></label>
+<label>Nama<input name="name" maxlength="60" title="" required autocomplete="off"></label>
+<label>Alamat<input name="url" inputmode="url" maxlength="500" placeholder="https://contoh.com" title="" required autocomplete="off" spellcheck="false"></label>
 ${num('every', 'Dalam menit, kelipatan 5')}
 ${num('retries', 'Berapa kali sebelum dianggap DOWN')}
 ${num('wait', 'Dalam detik')}
