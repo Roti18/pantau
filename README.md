@@ -28,8 +28,8 @@ Tes logika: `npm test`
 ## Pasang ke Cloudflare
 
 1. Login: `npx wrangler login`
-2. Pasang: `npm run deploy`. Database D1 dibuat otomatis dan `database_id` ditulis ke `wrangler.jsonc`, jadi commit perubahannya.
-3. Nyalakan login di dashboard Cloudflare: **Workers & Pages > pantau > Access > Protect this Worker behind Access > All traffic**, lalu pilih aturan yang cuma mengizinkan akunmu.
+2. Pasang: `npm run deploy`. Untuk akun Cloudflare lain, hapus dulu `database_id` di `wrangler.jsonc` supaya database D1 baru dibuat otomatis.
+3. Nyalakan login di dashboard Cloudflare: **Workers & Pages > pantau > Security > Enable access > All traffic**, lalu pilih aturan yang cuma mengizinkan akunmu.
 
 Selama Access belum nyala, semua halaman terkunci (403). Pengecekan tetap jalan.
 
