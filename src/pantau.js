@@ -127,6 +127,19 @@ export async function save(db, form) {
 	]);
 	return name;
 }
+
+// Mengisi daftar awal dari "vars". Cuma sekali: kalau sudah ada riwayat, daftar kosong berarti memang dihapus.
+export async function seed(db, { SERVICES = [], BASE_DOMAIN = '' }) {
+	const { results } = await db.prepare('SELECT 1 FROM service UNION ALL SELECT 1 FROM day LIMIT 1').all();
+	if (results.length || !SERVICES.length) return false;
+	const bawaan = Object.fromEntries(Object.entries(LIMITS).map(([k, [, def]]) => [k, def])), list = [];
+	for (const s of SERVICES)
+		list.push(parseService(new URLSearchParams({ ...bawaan, ...s, url: s.url.replaceAll('{BASE_DOMAIN}', BASE_DOMAIN) }), list));
+	await db.batch(list.map((s) => db.prepare('INSERT OR IGNORE INTO service (name, url, every, retries, wait) VALUES (?, ?, ?, ?, ?)')
+		.bind(s.name, s.url, s.every, s.retries, s.wait)));
+	return true;
+}
+
 export const remove = (db, name) => db.prepare('DELETE FROM service WHERE name = ?').bind(name ?? '').run();
 
 // ---------- Data untuk halaman ----------
