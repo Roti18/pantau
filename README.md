@@ -1,0 +1,69 @@
+# Pantau
+
+Dashboard uptime sederhana: UP atau DOWN, jalan di Cloudflare Workers + D1.
+
+- Cek otomatis tiap 5 sampai 60 menit, diatur per layanan
+- Baru dianggap DOWN setelah semua percobaan ulang gagal
+- Riwayat 90 hari dan per jam, lengkap dengan kode balasan dan waktu respons
+- Tambah, ubah, dan hapus layanan dari halaman
+- Kabar DOWN dan UP lewat Telegram (opsional)
+
+## Jalankan di laptop
+
+Butuh Node.js 22.13 ke atas.
+
+```sh
+npm install
+npm run dev
+```
+
+Buka http://localhost:8787. Di laptop, cron tidak jalan sendiri. Klik tulisan "Dicek" di halaman, atau panggil:
+
+```sh
+curl "http://localhost:8787/cdn-cgi/handler/scheduled"
+```
+
+Tes logika: `npm test`
+
+## Pasang ke Cloudflare
+
+1. Login: `npx wrangler login`
+2. Pasang: `npm run deploy`. Database D1 dibuat otomatis dan `database_id` ditulis ke `wrangler.jsonc`, jadi commit perubahannya.
+3. Nyalakan login di dashboard Cloudflare: **Workers & Pages > pantau > Access > Protect this Worker behind Access > All traffic**, lalu pilih aturan yang cuma mengizinkan akunmu.
+
+Selama Access belum nyala, semua halaman terkunci (403). Pengecekan tetap jalan.
+
+## Pengaturan
+
+Env biasa, di bagian `vars` pada `wrangler.jsonc`:
+
+| Nama | Isi |
+|---|---|
+| `BASE_DOMAIN` | Domain utama, menggantikan `{BASE_DOMAIN}` di alamat layanan |
+| `SERVICES` | Daftar layanan awal: `name`, `url`, dan opsional `every` (menit), `retries`, `wait` (detik) |
+
+Keduanya cuma dipakai untuk mengisi database yang masih kosong. Setelah itu, ubah layanan dari halaman lewat tombol **⋯**.
+
+Secret, cuma untuk Telegram:
+
+```sh
+npx wrangler secret put TELEGRAM_TOKEN
+npx wrangler secret put TELEGRAM_CHAT_ID
+```
+
+## Jatah paket gratis
+
+Tiap pengecekan menulis 3 baris ke D1. Contoh 8 layanan, tujuh tiap 10 menit dan satu tiap 5 menit: sekitar 3.900 dari 100.000 baris tulis per hari, ditambah 288 request cron.
+
+Total percobaan semua layanan (1 + coba ulang) dibatasi 40, karena paket gratis cuma mengizinkan 50 request keluar sekali jalan.
+
+## Isi folder
+
+| File | Fungsi |
+|---|---|
+| `src/index.js` | Rute halaman, login, dan cron |
+| `src/pantau.js` | Pengecekan, database, dan tampilan |
+| `migrations/` | Tabel D1 |
+| `tes.js` | Tes logika |
+
+Font Inter memakai lisensi di `fonts/LICENSE-inter`.
