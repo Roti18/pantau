@@ -54,6 +54,7 @@ await run(true, false, at(24, 14));
 
 const html = page(await load(db, null, at(24, 14)));
 assert.ok(html.includes('1 DOWN') && !html.includes('<x>') && html.includes('Dicek 14.00'));
+assert.ok(html.includes('data-tip="24 Des: ') && !/ title="[^"]/.test(html), 'tanpa tooltip bawaan browser');
 assert.ok(html.indexOf('>DOWN<') < html.indexOf('>UP<'), 'DOWN di atas');
 assert.ok(!html.includes('Pengecekan berhenti') && page(await load(db, null, at(24, 15))).includes('Pengecekan berhenti sejak 24 Des 14.00'));
 assert.equal(pct(99999, 100000), '99,99%');
