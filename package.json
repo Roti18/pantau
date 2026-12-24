@@ -1,5 +1,5 @@
 {
-	"name": "pantau-cf",
+	"name": "pantau",
 	"private": true,
 	"type": "module",
 	"scripts": {
