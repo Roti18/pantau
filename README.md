@@ -29,7 +29,8 @@ Tes logika: `npm test`
 
 1. Login: `npx wrangler login`
 2. Pasang: `npm run deploy`. Untuk akun Cloudflare lain, hapus dulu `database_id` di `wrangler.jsonc` supaya database D1 baru dibuat otomatis.
-3. Nyalakan login di dashboard Cloudflare: **Workers & Pages > pantau > Security > Enable access > All traffic**, lalu pilih aturan yang cuma mengizinkan akunmu.
+3. Alamatnya diatur di `routes` pada `wrangler.jsonc` (sekarang `uptime.rynds.my.id`). Subdomain itu tidak boleh punya record DNS lain.
+4. Nyalakan login di dashboard Cloudflare: **Workers & Pages > pantau > Security > Enable access > All traffic**, lalu pilih aturan yang cuma mengizinkan akunmu.
 
 Selama Access belum nyala, semua halaman terkunci (403). Pengecekan tetap jalan.
 
