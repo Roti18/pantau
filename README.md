@@ -45,11 +45,10 @@ Env biasa, di bagian `vars` pada `wrangler.jsonc`:
 
 Keduanya cuma dipakai untuk mengisi database yang masih kosong. Setelah itu, ubah layanan dari halaman lewat tombol **⋯**.
 
-Secret, cuma untuk Telegram:
+Secret, cuma untuk Telegram. Perintah ini mencari chat ID, mengirim pesan tes, lalu memasang `TELEGRAM_TOKEN` dan `TELEGRAM_CHAT_ID`:
 
 ```sh
-npx wrangler secret put TELEGRAM_TOKEN
-npx wrangler secret put TELEGRAM_CHAT_ID
+npm run telegram
 ```
 
 ## Jatah paket gratis
@@ -65,6 +64,7 @@ Total percobaan semua layanan (1 + coba ulang) dibatasi 40, karena paket gratis 
 | `src/index.js` | Rute halaman, login, dan cron |
 | `src/pantau.js` | Pengecekan, database, dan tampilan |
 | `migrations/` | Tabel D1 |
+| `telegram.js` | Pemasangan Telegram |
 | `tes.js` | Tes logika |
 
 Font Inter memakai lisensi di `fonts/LICENSE-inter`.
