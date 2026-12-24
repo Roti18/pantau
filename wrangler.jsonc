@@ -9,6 +9,22 @@
 	"preview_urls": false,
 	"triggers": { "crons": ["*/5 * * * *"] },
 	"d1_databases": [{ "binding": "DB", "database_name": "pantau" }],
+	// Env biasa, bukan secret. SERVICES cuma dipakai sekali untuk mengisi database yang masih kosong,
+	// setelah itu daftarnya diatur dari halaman. Bawaan: every 10 (menit), retries 2, wait 5 (detik).
+	"vars": {
+		"BASE_DOMAIN": "rynds.my.id",
+		"SERVICES": [
+			{ "name": "Portfolio", "url": "https://www.{BASE_DOMAIN}/" },
+			{ "name": "Lament", "url": "https://lament.{BASE_DOMAIN}/" },
+			{ "name": "Lament Admin", "url": "https://dash.lament.{BASE_DOMAIN}/" },
+			{ "name": "Lament Docs", "url": "https://docs.lament.{BASE_DOMAIN}/" },
+			{ "name": "Lament API", "url": "https://api.lament.{BASE_DOMAIN}/health" },
+			{ "name": "LumbungFS", "url": "https://lumbungfs.{BASE_DOMAIN}/" },
+			{ "name": "Storage", "url": "https://storage.{BASE_DOMAIN}/" },
+			// Ada di server sendiri, jadi dicek lebih sering.
+			{ "name": "Storage API", "url": "https://api-storage.{BASE_DOMAIN}/health", "every": 5 }
+		]
+	},
 	// Font ikut di dalam Worker, bukan Static Assets: Static Assets tidak meneruskan ctx.access.
 	"rules": [{ "type": "Data", "globs": ["**/*.woff2"], "fallthrough": false }],
 	"observability": { "enabled": true, "traces": { "enabled": true, "head_sampling_rate": 0.01 } },
