@@ -22,22 +22,31 @@ if (!/^\d+:[\w-]{30,}$/.test(token)) stop('Bentuk token salah. Contoh: 123456789
 
 async function api(method, body = {}) {
 	const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
-		method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body)
-	}).catch(() => stop('Telegram tidak terjangkau. Cek internet.'));
+		method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(15_000)
+	}).catch((e) => stop(`Telegram tidak terjangkau (${e.cause?.code ?? e.name}). Cek internet, lalu jalankan lagi.`));
 	const data = await res.json();
 	if (!data.ok) stop(`Telegram menolak: ${data.description}`);
 	return data.result;
 }
 
 const { username } = await api('getMe');
-console.log(`Bot ketemu: @${username}\nBuka https://t.me/${username} lalu klik Start. Menunggu...`);
+await api('deleteWebhook'); // getUpdates tidak menerima apa-apa selama ada webhook
+console.log(`Bot ketemu: @${username}\nBuka https://t.me/${username}, klik Start, lalu kirim pesan apa saja, misalnya "halo".`);
 let chat, offset;
-for (const end = Date.now() + 180_000; !chat && Date.now() < end;)
-	for (const u of await api('getUpdates', { offset, timeout: 20 })) {
+// Tanya singkat tiap 2 detik. Koneksi yang ditahan lama bisa macet tanpa kabar di sebagian jaringan.
+for (let n = 0; !chat && n < 90; n++) {
+	for (const u of await api('getUpdates', { offset })) {
 		offset = u.update_id + 1;
-		if (u.message?.chat.type === 'private') chat = u.message.chat;
+		const from = (u.message ?? u.edited_message ?? u.my_chat_member)?.chat;
+		if (from?.type === 'private') chat = from;
+		else console.log(`\nAda pesan, tapi bukan dari chat pribadi (${from?.type ?? 'tidak dikenal'}). Kirim langsung ke bot-nya.`);
 	}
-if (!chat) stop('Tidak ada pesan masuk dalam 3 menit. Jalankan lagi.');
+	if (chat) break;
+	process.stdout.write(`\rMenunggu pesanmu... ${n * 2} detik`);
+	await new Promise((r) => setTimeout(r, 2000));
+}
+console.log();
+if (!chat) stop(`Tidak ada pesan masuk. Pastikan yang disapa @${username}, lalu jalankan lagi.`);
 
 // Bot bisa disapa siapa saja, jadi pastikan dulu orangnya.
 const who = [chat.first_name, chat.last_name, chat.username && `@${chat.username}`].filter(Boolean).join(' ');
