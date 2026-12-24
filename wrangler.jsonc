@@ -1,0 +1,17 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "pantau",
+	"main": "src/index.js",
+	"compatibility_date": "2026-12-17",
+	// Situs di domain sendiri dicek lewat jalur publik, sama seperti pengunjung.
+	"compatibility_flags": ["global_fetch_strictly_public"],
+	"workers_dev": true,
+	"preview_urls": false,
+	"triggers": { "crons": ["*/5 * * * *"] },
+	"d1_databases": [{ "binding": "DB", "database_name": "pantau" }],
+	// Font ikut di dalam Worker, bukan Static Assets: Static Assets tidak meneruskan ctx.access.
+	"rules": [{ "type": "Data", "globs": ["**/*.woff2"], "fallthrough": false }],
+	"observability": { "enabled": true, "traces": { "enabled": true, "head_sampling_rate": 0.01 } },
+	// Cuma dipakai "wrangler dev" di laptop. Login aslinya diatur di dashboard Cloudflare.
+	"access": { "dev": { "aud": "lokal" } }
+}
